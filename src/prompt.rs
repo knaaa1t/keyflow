@@ -10,14 +10,19 @@ use windows::core::PCWSTR;
 struct ConsoleSession {
     input: HANDLE,
     output: HANDLE,
+    owns_console: bool,
 }
 
 impl ConsoleSession {
     fn open() -> windows::core::Result<Self> {
-        unsafe { AllocConsole()? };
+        let owns_console = unsafe { GetConsoleWindow() }.0.is_null();
+        if owns_console {
+            unsafe { AllocConsole()? };
+        }
         let mut session = Self {
             input: HANDLE::default(),
             output: HANDLE::default(),
+            owns_console,
         };
         session.input = unsafe { GetStdHandle(STD_INPUT_HANDLE)? };
         session.output = unsafe { GetStdHandle(STD_OUTPUT_HANDLE)? };
@@ -68,8 +73,10 @@ impl ConsoleSession {
 
 impl Drop for ConsoleSession {
     fn drop(&mut self) {
-        if let Err(error) = unsafe { FreeConsole() } {
-            eprintln!("Could not close the Keyflow command console: {error}");
+        if self.owns_console {
+            if let Err(error) = unsafe { FreeConsole() } {
+                eprintln!("Could not close the Keyflow command console: {error}");
+            }
         }
     }
 }
