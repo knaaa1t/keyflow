@@ -2,7 +2,7 @@
 
 Keyflow is an experimental Windows hotkey and automation manager written in Rust. It registers global keyboard shortcuts, launches configured targets, and runs small `.kfs` automation scripts.
 
-> **Status:** early development. Keyflow currently has no tray icon, configuration reload, or single-instance protection. The `minimize_to_tray` and `logging` settings are reserved and do not currently enable those features. The app runs without a main window; stop it from Task Manager when needed.
+> **Status:** early development. Keyflow currently has no tray icon, configuration reload, or single-instance protection. The `minimize_to_tray` and `logging` settings are reserved and do not currently enable those features. The app runs without a main window; stop it from Task Manager when needed. Closing the command prompt only closes that window. Reopen it with the configured `command_palette_hotkey`.
 
 ## Features
 
