@@ -61,7 +61,7 @@ Targets without a path are resolved by name: Keyflow looks for `shortcuts\<name>
 
 ### Start with Windows
 
-Set `start_with_windows = true` to register Keyflow in the current user's Windows Run key. The startup entry launches `cargo run` hidden, from the project directory. This requires Cargo to be installed and available in `PATH`, and the project must remain at the same location. Set it back to `false` and start Keyflow once to remove the entry.
+Set `start_with_windows = true` to register Keyflow in the current user's Windows Run key. The startup entry launches the running Keyflow executable hidden, with the project directory as its working directory; Cargo does not need to be available in `PATH`. Keep the project directory and executable at the same location. Set it back to `false` and start Keyflow once to remove the entry.
 
 ## Script language
 

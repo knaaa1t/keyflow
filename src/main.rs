@@ -12,8 +12,13 @@ use std::time::Duration;
 
 fn main() -> Result<(), Box<dyn Error>> {
     let project_root = std::env::current_dir()?;
+    let executable = std::env::current_exe()?;
     let config = config::Config::load(&project_root.join("config/config.toml"))?;
-    startup::configure(config.settings.start_with_windows, &project_root)?;
+    startup::configure(
+        config.settings.start_with_windows,
+        &project_root,
+        &executable,
+    )?;
     prompt::detach_startup_console()?;
     let launcher = launcher::Launcher::new(&project_root)?;
     let automation = windows_api::WindowsAutomation::new()?;

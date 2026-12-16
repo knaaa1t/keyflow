@@ -29,18 +29,11 @@ impl Error for StartupError {
     }
 }
 
-pub fn configure(enabled: bool, project_root: &Path) -> Result<(), StartupError> {
-    let manifest = project_root.join("Cargo.toml");
-    if enabled && !manifest.is_file() {
-        return Err(StartupError {
-            operation: "cannot configure cargo run at Windows startup",
-            source: io::Error::new(
-                io::ErrorKind::NotFound,
-                format!("Cargo.toml was not found at '{}'", manifest.display()),
-            ),
-        });
-    }
-
+pub fn configure(
+    enabled: bool,
+    project_root: &Path,
+    executable: &Path,
+) -> Result<(), StartupError> {
     let run_key = encode_wide(RUN_KEY);
     let mut key = HKEY::default();
     let status = unsafe {
@@ -60,7 +53,7 @@ pub fn configure(enabled: bool, project_root: &Path) -> Result<(), StartupError>
 
     let operation = if enabled {
         let value_name = encode_wide(VALUE_NAME);
-        let command = startup_command(project_root, &manifest);
+        let command = startup_command(project_root, executable);
         let value = encode_registry_string(&command);
         let status =
             unsafe { RegSetValueExW(key, PCWSTR(value_name.as_ptr()), None, REG_SZ, Some(&value)) };
@@ -83,12 +76,8 @@ pub fn configure(enabled: bool, project_root: &Path) -> Result<(), StartupError>
     )
 }
 
-fn startup_command(project_root: &Path, manifest: &Path) -> String {
-    let root = powershell_literal(&project_root.to_string_lossy());
-    let manifest = powershell_literal(&manifest.to_string_lossy());
-    let script = format!(
-        "Start-Process -FilePath 'cargo' -ArgumentList ('run --manifest-path ' + [char]34 + {manifest} + [char]34) -WorkingDirectory {root} -WindowStyle Hidden"
-    );
+fn startup_command(project_root: &Path, executable: &Path) -> String {
+    let script = startup_script(project_root, executable);
     let encoded = base64_encode(
         &script
             .encode_utf16()
@@ -98,6 +87,12 @@ fn startup_command(project_root: &Path, manifest: &Path) -> String {
     format!(
         "powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand {encoded}"
     )
+}
+
+fn startup_script(project_root: &Path, executable: &Path) -> String {
+    let root = powershell_literal(&project_root.to_string_lossy());
+    let executable = powershell_literal(&executable.to_string_lossy());
+    format!("Start-Process -FilePath {executable} -WorkingDirectory {root} -WindowStyle Hidden")
 }
 
 fn powershell_literal(value: &str) -> String {
@@ -152,18 +147,32 @@ fn base64_encode(bytes: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{base64_encode, powershell_literal, startup_command};
+    use super::{base64_encode, powershell_literal, startup_command, startup_script};
     use std::path::Path;
 
     #[test]
-    fn startup_command_runs_cargo_in_the_project_directory_without_a_window() {
+    fn startup_command_launches_the_executable_without_a_window() {
         let root = Path::new("C:\\Users\\O'Neil\\keyflow");
-        let manifest = root.join("Cargo.toml");
-        let command = startup_command(root, &manifest);
+        let executable = root.join("target\\release\\keyflow.exe");
+        let command = startup_command(root, &executable);
 
         assert!(command.starts_with("powershell.exe "));
         assert!(command.contains("-WindowStyle Hidden"));
         assert!(command.contains("-EncodedCommand "));
+    }
+
+    #[test]
+    fn startup_script_launches_the_executable_directly_from_the_project_directory() {
+        let root = Path::new("C:\\Users\\O'Neil\\keyflow");
+        let executable = root.join("target\\release\\keyflow.exe");
+        let script = startup_script(root, &executable);
+
+        assert!(
+            script
+                .contains("-FilePath 'C:\\Users\\O''Neil\\keyflow\\target\\release\\keyflow.exe'")
+        );
+        assert!(script.contains("-WorkingDirectory 'C:\\Users\\O''Neil\\keyflow'"));
+        assert!(!script.contains("cargo"));
     }
 
     #[test]
