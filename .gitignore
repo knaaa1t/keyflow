@@ -1,0 +1,11 @@
+/target/
+/config/config.toml
+/shortcuts/*.lnk
+
+# Local environment and build output
+.env
+.env.*
+*.log
+*.pdb
+Thumbs.db
+.DS_Store

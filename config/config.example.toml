@@ -1,0 +1,13 @@
+[settings]
+start_with_windows = false
+minimize_to_tray = true
+logging = false
+command_palette_hotkey = "alt+ctrl+space"
+
+[hotkeys]
+"alt+ctrl+1" = "open-site"
+"alt+ctrl+2" = "open_tg"
+
+[commands]
+site = "open-site"
+tg = "open_tg"
