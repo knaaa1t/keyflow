@@ -360,17 +360,22 @@ mod tests {
         let project = TestProject::new();
         project.script("loop.kfs", "RUN loop.kfs\n");
         project.script("wait.kfs", "WAIT 1000\n");
+        let mut recursion_engine = ScriptEngine::new(
+            Launcher::new(&project.root).expect("create launcher"),
+            MockAutomation::default(),
+            Duration::from_secs(2),
+        );
+
+        let recursion = recursion_engine
+            .execute_target("loop", CancellationToken::default())
+            .expect_err("recursive invocation is blocked");
+        assert!(recursion.message.contains("recursive RUN cycle"));
+
         let mut engine = ScriptEngine::new(
             Launcher::new(&project.root).expect("create launcher"),
             MockAutomation::default(),
             Duration::from_millis(15),
         );
-
-        let recursion = engine
-            .execute_target("loop", CancellationToken::default())
-            .expect_err("recursive invocation is blocked");
-        assert!(recursion.message.contains("recursive RUN cycle"));
-
         let timeout = engine
             .execute_target("wait", CancellationToken::default())
             .expect_err("long wait times out");
